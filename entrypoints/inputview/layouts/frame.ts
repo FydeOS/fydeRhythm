@@ -5,13 +5,24 @@
 // bottom corners of row 3 at 1.5u. Enter is NOT here — it lives in the shared
 // bottom row (index.ts), Gboard-style. Switching QWERTY/Colemak/Dvorak only
 // remaps which letter is painted in which cell; the frame never reflows.
-// Every row totals kFrameUnits so the unit grid lines up across rows.
+// Every row totals kSplitUnits: the ten letter columns plus the split seam.
+//
+// Split skin: an invisible full-height seam divides every row into left and
+// right thumb zones, so the board can be held with both hands on a tablet.
+// The seam adds kSplitGap to the basis instead of eating into the columns, so
+// the keys keep their 1u columns and simply cede a sliver of width to the gap.
 
 import type { ScriptId } from '@/lib/shared-types';
 
 import { backspaceKey, char, charAlts, charKey, type KeyboardLayout, type KeyDef, letterKey, shiftKey, stroke, withSymbolHints } from './types';
 
 export const kFrameUnits = 10;
+
+// Width of the split seam, in frame units (≈5% of the board). The seam is a
+// spacer cell: transparent and pointer-inert, so only the gap shows.
+export const kSplitGap = 0.5;
+// Basis of a split layout's rows: the ten columns plus the seam.
+export const kSplitUnits = kFrameUnits + kSplitGap;
 
 // Positional long-press data, FlorisBoard-style: digits over row 1, symbols
 // over rows 2/3, Latin diacritics merged per letter.
@@ -34,6 +45,26 @@ const kDiacritics: Record<string, string[]> = {
 
 function spacer(id: string, width: number): KeyDef {
   return { id, label: ' ', kind: 'spacer', action: { type: 'none' }, width };
+}
+
+// Insert the split seam into a row: after the last key that still fits in the
+// left half. Even rows split down the middle; odd rows keep the extra key on
+// the right, matching where the thumbs sit on a tablet. The row's total grows
+// by kSplitGap (the caller publishes kSplitUnits as the layout basis).
+export function insertSplitSeam(row: KeyDef[], id: string): KeyDef[] {
+  const total = row.reduce((sum, key) => sum + (key.width ?? 1), 0);
+  let acc = 0;
+  let at = 1;
+  for (let i = 0; i < row.length - 1; i++) {
+    acc += row[i].width ?? 1;
+    if (acc > total / 2) break;
+    at = i + 1;
+  }
+  return [
+    ...row.slice(0, at),
+    spacer(id, kSplitGap),
+    ...row.slice(at),
+  ];
 }
 
 // A letter cell. Dvorak's row-1 punctuation renders like the bottom-row pair:
@@ -122,7 +153,8 @@ export function buildLatinLayout(spec: LatinFrameSpec, ascii: boolean): Keyboard
   row3.unshift({ ...shiftKey, width: 1.5 });
   row3.push({ ...backspaceKey, width: 1.5 });
 
-  return { id: spec.id, rows: [row1, row2, row3] };
+  const rows = [row1, row2, row3].map((row, i) => insertSplitSeam(row, `split-gap-${i + 1}`));
+  return { id: spec.id, rows, units: kSplitUnits };
 }
 
 export { commaKey, periodKey };

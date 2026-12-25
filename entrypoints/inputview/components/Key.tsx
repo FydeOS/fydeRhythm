@@ -67,7 +67,7 @@ function previewStyle(anchor: DOMRect, key: HTMLElement): React.CSSProperties {
   const keyGlyph = parseFloat(cs.fontSize);
 
   // NEVER smaller than the key's own glyph. The cap is an absolute number and
-  // the keyboard is not: the docked board grows to 440px on a tall screen and
+  // the keyboard is not: the docked board grows to 340px on a tall screen and
   // takes its keys' glyphs to ~36px, so a bare cap would print the letter
   // SMALLER in the preview than on the key underneath — which is exactly how
   // the floating keyboard used to look.
@@ -95,6 +95,7 @@ const kAriaKeys: Record<string, string> = {
   'Backspace': 'vk_key_backspace',
   'Enter': 'vk_key_enter',
   'Space': 'vk_key_space',
+  'Space-right': 'vk_key_space',
   'emoji': 'vk_emoji',
   'to-sym': 'vk_key_symbols',
   'to-sym2': 'vk_key_more_symbols',

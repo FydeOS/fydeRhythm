@@ -1,4 +1,4 @@
-import { kFrameUnits } from './layouts/frame';
+import { kSplitUnits } from './layouts/frame';
 import { kMetrics } from './metrics';
 
 export type KeyboardMode = 'docked' | 'floating' | 'onehand';
@@ -53,12 +53,18 @@ export const kDefaultPlacement: Placement = {
 
 export const kPlacementPrefKey = 'inputViewFloating';
 
+// The docked board is also a compact one: the split skin (layouts/frame.ts)
+// only needs 280–340px, where the unsplit board asked for 372–440px, so the
+// keys stay inside a held tablet's thumb reach. The guards keep their shape —
+// a short landscape window keeps ≥45% of itself, a portrait screen follows
+// its width instead of its height, and the floor still leaves every row a
+// finger-sized key.
 export function dockedHeight(screen: ScreenSize): number {
   return Math.round(Math.min(
-    Math.max(372, screen.height * 0.42),
-    screen.height * 0.52,
-    Math.max(280, screen.width * 0.42),
-    440,
+    Math.max(280, screen.height * 0.35),
+    screen.height * 0.45,
+    Math.max(280, screen.width * 0.35),
+    340,
   ));
 }
 
@@ -91,7 +97,7 @@ export function geometryFor(
   );
   const oneHandMetrics = kMetrics.onehand;
   const rowHeight = Math.round(
-    ((width - 2 * oneHandMetrics.edge) / kFrameUnits) * kOneHandRowAspect,
+    ((width - 2 * oneHandMetrics.edge) / kSplitUnits) * kOneHandRowAspect,
   );
   const height = rowHeight * rows
     + oneHandMetrics.bar

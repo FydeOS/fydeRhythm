@@ -84,14 +84,14 @@
    * keyboard at 0.55 gives 30% of itself to chrome, and card-relative glyphs
    * came out at 80% of a zhuyin key. Row-relative, every placement gets the
    * docked proportions for free and nothing needs a per-mode override.
-   * Baseline (docked, 79.6px rows): letters ≈ 38% of the row.
+   * Baseline (docked, 56.8px rows): letters ≈ 38% of the row.
    * FlorisBoard ratios: hints ≈ 55% of letters, fn ≈ 66%, icons ≈ 88%. */
   --kb-key-font: clamp(13px, 38cqh, 37px);
   --kb-key-font-fn: clamp(10px, 25cqh, 24px);
   --kb-icon-font: clamp(13px, 33cqh, 33px);
   --kb-hint-font: clamp(8px, 20cqh, 19px);
-  /* The bar is outside the rows, so these stay card-relative. Resolves to 48px
-   * on the docked 372px board, per the spec's redline. */
+  /* The bar is outside the rows, so these stay card-relative. Resolves to
+   * ~36px on the compact 280px docked board, inside the reserved floor. */
   --kb-candidate-font: clamp(11px, 5.9cqh, 26px);
   --kb-bar-height: clamp(var(--kb-bar-min), 13cqh, var(--kb-bar-max));
   /* Rows in the active layout; App overrides it (zhuyin has 5). */

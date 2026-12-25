@@ -1,3 +1,4 @@
+import { insertSplitSeam, kSplitUnits } from './frame';
 import { backspaceKey, type KeyboardLayout, type KeyDef, shiftKey, stroke } from './types';
 
 // 한글 2-set (두벌식) on the shared frame — the Keyline spec's Dubeolsik map
@@ -61,5 +62,6 @@ export const hangulLayout: KeyboardLayout = {
       ko('ㅡ', 'm'),
       backspaceKey,
     ],
-  ],
+  ].map((row, i) => insertSplitSeam(row, `hangul-split-${i + 1}`)),
+  units: kSplitUnits,
 };

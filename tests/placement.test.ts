@@ -55,19 +55,20 @@ describe('normalizePlacement', () => {
 describe('geometryFor', () => {
   it('spans the screen when docked', () => {
     expect(geometryFor(placement(), screen))
-      .toEqual({ floating: false, draggable: false, width: 1280, height: 372 });
+      .toEqual({ floating: false, draggable: false, width: 1280, height: 280 });
   });
 
   it('guards the docked height at the screen-shape extremes', () => {
-    // Every shipping screen resolves exactly as before the guards…
-    expect(dockedHeight({ width: 1366, height: 768 })).toBe(372);
-    expect(dockedHeight({ width: 1280, height: 800 })).toBe(372);
-    expect(dockedHeight({ width: 1080, height: 720 })).toBe(372);
-    expect(dockedHeight({ width: 2560, height: 1600 })).toBe(440);
-    // …a short landscape window keeps ≥48% of itself…
-    expect(dockedHeight({ width: 1024, height: 500 })).toBe(260);
+    // The compact split board sits on its 280px floor for every tablet shape…
+    expect(dockedHeight({ width: 1366, height: 768 })).toBe(280);
+    expect(dockedHeight({ width: 1280, height: 800 })).toBe(280);
+    expect(dockedHeight({ width: 1080, height: 720 })).toBe(280);
+    // …and never grows past the 340px cap on a tall screen.
+    expect(dockedHeight({ width: 2560, height: 1600 })).toBe(340);
+    // A short landscape window keeps ≥45% of itself…
+    expect(dockedHeight({ width: 1024, height: 500 })).toBe(225);
     // …portrait follows the width instead of the height…
-    expect(dockedHeight({ width: 800, height: 1280 })).toBe(336);
+    expect(dockedHeight({ width: 800, height: 1280 })).toBe(280);
     // …and a portrait phone lands on the 280 floor.
     expect(dockedHeight({ width: 412, height: 915 })).toBe(280);
   });
@@ -85,7 +86,7 @@ describe('geometryFor', () => {
 
   it('scales the docked keyboard when floating', () => {
     const float = geometryFor(placement({ mode: 'floating', scale: 0.85, left: 40, top: 300 }), screen);
-    expect(float).toMatchObject({ floating: true, draggable: true, width: 1088, height: 316, left: 40, top: 300 });
+    expect(float).toMatchObject({ floating: true, draggable: true, width: 1088, height: 238, left: 40, top: 300 });
   });
 
   // The handle and the candidate bar hold real controls and have floors, so
@@ -96,8 +97,8 @@ describe('geometryFor', () => {
     const rowsOf = (g: { height: number }, rows: number) => (g.height - 22 - 34 - 5) / rows;
     for (const rows of [4, 5]) {
       const min = geometryFor(placement({ mode: 'floating', scale: 0.55 }), screen, rows);
-      // Uniform scaling would have given 205px; the floor overrides it.
-      expect(min.height).toBeGreaterThan(Math.round(372 * 0.55));
+      // Uniform scaling would have given 154px; the floor overrides it.
+      expect(min.height).toBeGreaterThan(Math.round(280 * 0.55));
       const keyHeight = rowsOf(min, rows) - 7; // less the cell padding
       expect(keyHeight).toBeGreaterThanOrEqual(32);
     }
@@ -105,7 +106,7 @@ describe('geometryFor', () => {
     expect(geometryFor(placement({ mode: 'floating', scale: 0.55 }), screen, 5).height)
       .toBeGreaterThan(geometryFor(placement({ mode: 'floating', scale: 0.55 }), screen, 4).height);
     // Above the floor the scale is honoured as-is.
-    expect(geometryFor(placement({ mode: 'floating', scale: 0.85 }), screen, 4).height).toBe(316);
+    expect(geometryFor(placement({ mode: 'floating', scale: 0.85 }), screen, 4).height).toBe(238);
   });
 
   describe('one-hand', () => {
@@ -127,14 +128,15 @@ describe('geometryFor', () => {
       // Narrow enough for a thumb to sweep across, and far narrower than
       // the smallest floating keyboard (0.4 × 1280 = 512).
       expect(width).toBe(420);
-      expect(height).toBe(310);
-      // Keys taller than wide, at phone metrics: the frame is 10 key
-      // columns across, and a row is ~1.4× that pitch. Mirrors the CSS in
-      // md3.css (--kb-edge, --kb-bar-height, .kb-onehand-bar).
-      const pitch = (width - 2 * 4) / 10;
+      expect(height).toBe(298);
+      // Keys taller than wide, at phone metrics: the split frame is 10.5 key
+      // columns across (ten columns plus the seam), and a row is ~1.4× that
+      // pitch. Mirrors the CSS in md3.css (--kb-edge, --kb-bar-height,
+      // .kb-onehand-bar).
+      const pitch = (width - 2 * 4) / 10.5;
       const rowHeight = (height - 34 - 36 - 2 * 4) / 4;
-      expect(pitch).toBeCloseTo(41.2, 1);
-      expect(rowHeight).toBe(58);
+      expect(pitch).toBeCloseTo(39.2, 1);
+      expect(rowHeight).toBe(55);
       expect(rowHeight).toBeGreaterThan(pitch);
     });
 
@@ -145,8 +147,8 @@ describe('geometryFor', () => {
       const four = geometryFor(placement({ mode: 'onehand' }), screen, 4);
       const five = geometryFor(placement({ mode: 'onehand' }), screen, 5);
       const rowHeight = (g: { height: number }, rows: number) => (g.height - 34 - 36 - 2 * 4) / rows;
-      expect(five.height).toBe(368);
-      expect(five.height - four.height).toBe(58);
+      expect(five.height).toBe(353);
+      expect(five.height - four.height).toBe(55);
       expect(rowHeight(five, 5)).toBe(rowHeight(four, 4));
       expect(five.width).toBe(four.width);
       // Still corner-pinned, just taller — so it rides up from the bottom.

@@ -721,7 +721,7 @@ export default function App() {
                           onCaretDrag={
                             // Spec §11 cursor control — off while composing:
                             // arrows navigate candidates in some schemas.
-                            def.id === 'Space' && candidates.length === 0
+                            def.kind === 'space' && candidates.length === 0
                               ? dir => host.typeStroke(dir > 0
                                 ? { key: 'ArrowRight', code: 'ArrowRight' }
                                 : { key: 'ArrowLeft', code: 'ArrowLeft' })

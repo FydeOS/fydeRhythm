@@ -2,7 +2,7 @@ import type { LatinLayoutId, LayoutId, ScriptId } from '@/lib/shared-types';
 
 import { colemakSpec } from './colemak';
 import { dvorakSpec } from './dvorak';
-import { buildLatinLayout, commaKey, enterKey, kFrameUnits, type LatinFrameSpec, periodKey } from './frame';
+import { buildLatinLayout, commaKey, enterKey, kFrameUnits, kSplitGap, type LatinFrameSpec, periodKey } from './frame';
 import { hangulLayout } from './hangul';
 import { kanaLayout } from './kana';
 import { qwertySpec } from './qwerty';
@@ -82,35 +82,48 @@ function asciiToggleLabel(script: ScriptId, asciiMode: boolean): string {
 // Two amendments to the spec's drawing: the layer toggle sits in its ☺ slot
 // (emoji is one tap away in the toolbar — a board with no symbols access is
 // unusable), and there is no hide key (the toolbar's trailing button hides).
+//
+// On a split board (units > kFrameUnits) the space bar is cut in half by the
+// same seam as the rows above, so both thumbs get a space key of their own.
+// The seam is paid for out of the space bar, keeping the row's total at
+// `units` and the seam aligned with row 1's.
 export function bottomRow(ctx: BottomRowContext): KeyDef[] {
+  const units = ctx.units ?? kFrameUnits;
+  const scale = units / kFrameUnits;
+  const width = (base: number) => base * scale;
+
   const layerToggle: KeyDef = ctx.layer === 'main'
-    ? { id: 'to-sym', label: '?123', kind: 'function', action: { type: 'layer', layer: 'sym' }, width: 1 }
-    : { id: 'to-main', label: 'ABC', kind: 'function', action: { type: 'layer', layer: 'main' }, width: 1 };
+    ? { id: 'to-sym', label: '?123', kind: 'function', action: { type: 'layer', layer: 'sym' }, width: width(1) }
+    : { id: 'to-main', label: 'ABC', kind: 'function', action: { type: 'layer', layer: 'main' }, width: width(1) };
 
   const asciiToggle: KeyDef = {
     id: 'ascii-toggle',
     label: asciiToggleLabel(ctx.script, ctx.asciiMode),
     kind: 'function',
     action: { type: 'toggleAscii' },
-    width: 1,
+    width: width(1),
   };
 
-  const space: KeyDef = {
-    id: 'Space',
-    label: ctx.spaceLabel,
-    kind: 'space',
-    action: stroke(' ', 'Space'),
-    width: 4,
-  };
+  const comma: KeyDef = { ...commaKey(ctx.asciiMode, ctx.script), width: width(1) };
+  const period: KeyDef = { ...periodKey(ctx.asciiMode, ctx.script), width: width(1) };
 
-  const row = [
+  const split = units > kFrameUnits;
+  const space: KeyDef[] = split
+    ? [
+        // The schema name paints on the left half only; the right half is the
+        // same space key (its accessible name comes from the shared i18n key).
+        { id: 'Space', label: ctx.spaceLabel, kind: 'space', action: stroke(' ', 'Space'), width: (width(4) - kSplitGap) / 2 },
+        { id: 'split-gap-bottom', label: ' ', kind: 'spacer', action: { type: 'none' }, width: kSplitGap },
+        { id: 'Space-right', label: '', kind: 'space', action: stroke(' ', 'Space'), width: (width(4) - kSplitGap) / 2 },
+      ]
+    : [{ id: 'Space', label: ctx.spaceLabel, kind: 'space', action: stroke(' ', 'Space'), width: width(4) }];
+
+  return [
     layerToggle,
     asciiToggle,
-    commaKey(ctx.asciiMode, ctx.script),
-    space,
-    periodKey(ctx.asciiMode, ctx.script),
-    { ...enterKey, width: 2 },
+    comma,
+    ...space,
+    period,
+    { ...enterKey, width: width(2) },
   ];
-  const scale = (ctx.units ?? kFrameUnits) / kFrameUnits;
-  return scale === 1 ? row : row.map(k => ({ ...k, width: (k.width ?? 1) * scale }));
 }
