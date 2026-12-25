@@ -1,6 +1,6 @@
 import type { ScriptId } from '@/lib/shared-types';
 
-import { kFrameUnits } from './frame';
+import { insertSplitSeam, kFrameUnits, kSplitUnits } from './frame';
 import { backspaceKey, char, charAlts, charKey, type KeyboardLayout, type KeyDef } from './types';
 
 // Symbol layers on the same frame as the letter layouts: the page toggle and
@@ -68,7 +68,8 @@ function frameRows(id: string, row1: KeyDef[], row2: KeyDef[], row3head: KeyDef,
     ...row3.map(k => (keyWidth === 1 ? k : { ...k, width: keyWidth })),
     { ...backspaceKey, width: 1.5 },
   ];
-  return { id, rows: [row1, r2, r3] };
+  const rows = [row1, r2, r3].map((row, i) => insertSplitSeam(row, `${id}-split-${i + 1}`));
+  return { id, rows, units: kSplitUnits };
 }
 
 export function symLayout(script: ScriptId, ascii: boolean): KeyboardLayout {

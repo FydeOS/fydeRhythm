@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { allLayouts, bottomRow, getLayerLayout, getLayout, numpadLayout } from '../entrypoints/inputview/layouts';
-import { kFrameUnits } from '../entrypoints/inputview/layouts/frame';
+import { kFrameUnits, kSplitUnits } from '../entrypoints/inputview/layouts/frame';
 import { codeForChar, type KeyAction, type KeyDef } from '../entrypoints/inputview/layouts/types';
 
 // Structural validation for every registered layout. New layout files are
@@ -47,7 +47,9 @@ function checkKeys(keys: KeyDef[][], layoutId: string) {
     for (const key of row) {
       expect(ids.has(key.id), `${layoutId}: duplicate key id ${key.id}`).toBe(false);
       ids.add(key.id);
-      if (key.kind !== 'spacer') {
+      // The right half of a split space bar paints no glyph (the schema name
+      // stays on the left half); its accessible name comes from i18n.
+      if (key.kind !== 'spacer' && !(key.kind === 'space' && key.label === '')) {
         expect(key.label.trim().length, `${layoutId}/${key.id}: empty label`).toBeGreaterThan(0);
       }
       if (key.width !== undefined) {
@@ -86,7 +88,7 @@ describe('layout data', () => {
         expect(r3[0].id, `${id}: Shift anchors row3 left`).toBe('Shift');
         expect(r3[r3.length - 1].id, `${id}: Backspace anchors row3 right`).toBe('Backspace');
         for (const row of layout.rows) {
-          expect(rowUnits(row), `${id}: row must total ${kFrameUnits} units`).toBeCloseTo(kFrameUnits, 5);
+          expect(rowUnits(row), `${id}: row must total ${kSplitUnits} units`).toBeCloseTo(kSplitUnits, 5);
         }
       }
     }
@@ -99,6 +101,29 @@ describe('layout data', () => {
         expect(rowUnits(row), `${layout.id}: row must total ${units} units`).toBeCloseTo(units, 5);
       }
     }
+  });
+
+  it('split skin: every Latin and symbol row is cut in two by a seam', () => {
+    for (const layout of allLayouts()) {
+      if (layout.units !== kSplitUnits) continue;
+      for (const row of layout.rows) {
+        const gaps = row.filter(k => k.kind === 'spacer' && k.id.includes('split'));
+        expect(gaps.length, `${layout.id}: one seam per row`).toBe(1);
+        const at = row.indexOf(gaps[0]);
+        expect(at, `${layout.id}: seam must not sit at a row edge`).toBeGreaterThan(0);
+        expect(at, `${layout.id}: seam must not sit at a row edge`).toBeLessThan(row.length - 1);
+        // Both thumbs get keys: the gap is a sliver, not a divider.
+        expect(rowUnits(row.slice(0, at)), `${layout.id}: left half`).toBeGreaterThan(1);
+        expect(rowUnits(row.slice(at + 1)), `${layout.id}: right half`).toBeGreaterThan(1);
+      }
+    }
+    // The bottom row splits its space bar on the same basis, so both halves
+    // type a space and the row still squares to the layout.
+    const row = bottomRow({ layer: 'main', asciiMode: false, spaceLabel: '极光拼音', script: 'zh', units: kSplitUnits });
+    const spaces = row.filter(k => k.kind === 'space');
+    expect(spaces.map(k => k.id)).toEqual(['Space', 'Space-right']);
+    for (const key of spaces) expect(key.action).toEqual({ type: 'stroke', stroke: { key: ' ', code: 'Space' } });
+    expect(rowUnits(row)).toBeCloseTo(kSplitUnits, 5);
   });
 
   it('letter cells share a width per row (positions stable across layouts)', () => {
